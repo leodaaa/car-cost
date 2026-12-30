@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>カーコスト比較シミュレーター</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#142438;--muted:#607085;--blue:#2458c5;--green:#07816b;--line:#dce3ec}
+body{margin:0;background:#edf2f7;color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main{max-width:1060px;margin:auto;padding:28px 16px 48px}
+h1{font-size:clamp(25px,4vw,38px);line-height:1.25;margin:0 0 8px}
+h2{font-size:20px;margin:0 0 15px}
+p{margin:8px 0}.muted{color:var(--muted);font-size:14px}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:20px;margin:18px 0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.car{padding:18px;background:#f3f6fb;border-radius:12px;border-top:4px solid var(--blue)}
+.car.b{border-color:var(--green)}
+label{display:block;font-weight:600;margin-bottom:12px}
+input{display:block;width:100%;padding:11px 12px;margin-top:5px;border:1px solid #b8c5d6;border-radius:8px;background:white;font:inherit;color:inherit;min-width:0}
+input:focus{outline:2px solid var(--blue);outline-offset:1px}
+button{background:var(--blue);color:white;border:0;border-radius:8px;padding:12px 22px;font:inherit;font-weight:700;cursor:pointer}
+button.secondary{background:#e3eaf4;color:var(--ink)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;padding-top:12px}
+.result{background:#122b43;color:white;border-radius:16px;padding:22px;margin:18px 0}
+.result .muted{color:#c2d3e4}
+.kpi{background:#ffffff12;border-radius:12px;padding:14px;min-width:0;overflow-wrap:anywhere}
+.kpi strong{display:block;font-size:clamp(20px,3vw,29px)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{padding:12px 9px;text-align:right;border-bottom:1px solid var(--line)}
+th{background:#f1f5fa}th:first-child,td:first-child{text-align:left}
+.good{color:var(--green);font-weight:700}
+.bar{display:grid;grid-template-columns:72px 1fr;align-items:center;gap:8px;margin:10px 0}
+.track{height:25px;background:#e6ecf3;border-radius:5px;overflow:hidden}
+.fill{height:100%;border-radius:5px}
+.fill.a{background:var(--blue)}.fill.b{background:var(--green)}
+details{margin-top:18px}summary{cursor:pointer;font-weight:700}
+#error{color:#b42318;font-weight:700}
+@media(max-width:650px){.grid,.three{grid-template-columns:1fr}.panel{padding:15px}.result{padding:16px}}
+@media print{body{background:white}main{max-width:none;padding:0}.actions{display:none}.result{background:#edf2f7;color:var(--ink)}.result .muted{color:var(--muted)}.panel,.result{break-inside:avoid}th,td{padding:5px}}
+</style>
+</head>
+<body>
+<main>
+<h1>カーコスト比較シミュレーター</h1>
+<p class="muted">お客様の走行スタイルに合わせて、2台の燃料代と総費用を比較します。</p>
+<form id="form">
+<section class="panel">
+<h2>走行条件</h2>
+<div class="grid three">
+<label>1日の走行距離（km）<input id="distance" type="number" min="0" step="any" value="40" required></label>
+<label>月間の運転日数（日）<input id="days" type="number" min="0" max="31" step="1" value="22" required></label>
+<label>ガソリン単価（円/L）<input id="price" type="number" min="0" step="any" value="175" required></label>
+</div>
+</section>
+<section class="panel">
+<h2>比較する車両</h2>
+<div class="grid">
+<div class="car">
+<h2>車両A</h2>
+<label>車名<input id="nameA" value="ガソリン車" required></label>
+<label>燃費（km/L）<input id="effA" type="number" min="0.01" step="any" value="15" required></label>
+<label>車両価格（円）<input id="costA" type="number" min="0" step="1" value="2500000" required></label>
+</div>
+<div class="car b">
+<h2>車両B</h2>
+<label>車名<input id="nameB" value="ハイブリッド車" required></label>
+<label>燃費（km/L）<input id="effB" type="number" min="0.01" step="any" value="25" required></label>
+<label>車両価格（円）<input id="costB" type="number" min="0" step="1" value="2800000" required></label>
+</div>
+</div>
+<details>
+<summary>税金・維持費を含める（任意）</summary>
+<div class="grid" style="margin-top:12px">
+<label>車両Aの年間維持費（円）<input id="maintenanceA" type="number" min="0" step="1" value="0" required></label>
+<label>車両Bの年間維持費（円）<input id="maintenanceB" type="number" min="0" step="1" value="0" required></label>
+</div>
+<p class="muted">税金、保険、車検、整備費などの年間平均額を入力してください。燃料代は含めないでください。</p>
+</details>
+<div class="actions">
+<button type="submit">比較する</button>
+<button type="button" id="reset" class="secondary">入力をリセット</button>
+<button type="button" id="print" class="secondary">印刷・PDF保存</button>
+</div>
+<p id="error" role="alert"></p>
+</section>
+</form>
+<div id="results" aria-live="polite">
+<section class="result">
+<h2>比較結果</h2>
+<div class="grid three">
+<div class="kpi"><span>年間走行距離</span><strong id="annualKm"></strong></div>
+<div class="kpi"><span>年間燃料代の差</span><strong id="fuelSaving"></strong><span id="fuelWinner" class="muted"></span></div>
+<div class="kpi"><span>価格差の回収目安</span><strong id="payback"></strong><span id="paybackNote" class="muted"></span></div>
+</div>
+<p id="recommendation"></p>
+</section>
+<section class="panel">
+<h2>期間別の燃料代</h2>
+<div class="scroll"><table>
+<thead><tr><th>期間</th><th class="nameA"></th><th class="nameB"></th><th>Bの節約額<br>（A − B）</th></tr></thead>
+<tbody id="fuelRows"></tbody>
+</table></div>
+</section>
+<section class="panel">
+<h2>車両価格・燃料代・維持費の合計</h2>
+<div class="scroll"><table>
+<thead><tr><th>期間</th><th class="nameA"></th><th class="nameB"></th><th>Bの節約額<br>（A − B）</th></tr></thead>
+<tbody id="totalRows"></tbody>
+</table></div>
+</section>
+<section class="panel">
+<h2>5年間の総費用を比較</h2>
+<div id="bars"></div>
+</section>
+<p class="muted">入力値による概算です。燃費・燃料単価・走行日数・年間維持費は一定と仮定しています。売却価格、金利、物価変動は含みません。マイナスの節約額は車両Bの方が高いことを示します。</p>
+</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const yen = n => Math.round(n).toLocaleString('ja-JP') + '円';
+const numeric = id => $(id).valueAsNumber;
+const periods = [['1か月',1/12],['1年',1],['3年',3],['5年',5],['10年',10]];
+function calculate(){
+  if (!$('form').checkValidity()) return;
+  const distance = numeric('distance'), days = numeric('days'), price = numeric('price');
+  const km = distance * days * 12;
+  const vehicle = suffix => ({
+    name: $('name'+suffix).value.trim() || '車両'+suffix,
+    purchase: numeric('cost'+suffix),
+    fuel: km / numeric('eff'+suffix) * price,
+    maintenance: numeric('maintenance'+suffix)
+  });
+  const a = vehicle('A'), b = vehicle('B');
+  const fuelDiff = a.fuel - b.fuel;
+  const annualDiff = fuelDiff + a.maintenance - b.maintenance;
+  const purchaseDiff = b.purchase - a.purchase;
+  const total = (v,y) => v.purchase + (v.fuel+v.maintenance)*y;
+  const amounts=[km,a.fuel,b.fuel,annualDiff,total(a,10),total(b,10)];
+  if(!amounts.every(Number.isFinite)){
+    $('error').textContent='入力値が大きすぎます。数値を見直してください。';
+    $('results').hidden=true; return;
+  }
+  $('error').textContent=''; $('results').hidden=false;
+  $('annualKm').textContent = km.toLocaleString('ja-JP')+'km';
+  $('fuelSaving').textContent = yen(Math.abs(fuelDiff));
+  $('fuelWinner').textContent = fuelDiff===0?'燃料代は同額':(fuelDiff>0?b.name:a.name)+'が安い';
+  if(purchaseDiff===0){
+    $('payback').textContent='価格差なし';
+    $('paybackNote').textContent='購入時の費用が同額';
+  }else if(purchaseDiff*annualDiff>0){
+    const years=purchaseDiff/annualDiff;
+    $('payback').textContent=years.toLocaleString('ja-JP',{maximumFractionDigits:2})+'年';
+    $('paybackNote').textContent=(purchaseDiff>0?b.name:a.name)+'が価格差を回収';
+  }else{
+    $('payback').textContent='回収なし';
+    $('paybackNote').textContent='高い車両の年間費用が安くならない条件';
+  }
+  const diff5=total(a,5)-total(b,5);
+  $('recommendation').textContent=Math.abs(diff5)<0.5?'5年間では2台の総費用はほぼ同額です。':
+    '5年間乗る場合、'+(diff5>0?b.name:a.name)+'の方が約'+yen(Math.abs(diff5))+'経済的です。';
+  for(const suffix of ['A','B']){
+    document.querySelectorAll('.name'+suffix).forEach(el=>el.textContent=suffix==='A'?a.name:b.name);
+  }
+  for(const [id,amount] of [['fuelRows',(v,y)=>v.fuel*y],['totalRows',total]]){
+    const body=$(id); body.replaceChildren();
+    for(const [label,y] of periods){
+      const av=amount(a,y), bv=amount(b,y), diff=av-bv;
+      const row=document.createElement('tr');
+      [label,yen(av),yen(bv),yen(diff)].forEach((value,i)=>{
+        const td=document.createElement('td'); td.textContent=value;
+        if(i===3 && diff>0)td.className='good'; row.append(td);
+      });
+      body.append(row);
+    }
+  }
+  const bars=$('bars');bars.replaceChildren();
+  const max=Math.max(total(a,5),total(b,5),1);
+  [[a,'a'],[b,'b']].forEach(([v,c])=>{
+    const label=document.createElement('p');label.textContent=v.name+'：'+yen(total(v,5));bars.append(label);
+    const track=document.createElement('div');track.className='track';
+    const fill=document.createElement('div');fill.className='fill '+c;
+    fill.style.width=(total(v,5)/max*100)+'%';track.append(fill);bars.append(track);
+  });
+}
+$('form').addEventListener('submit',e=>{e.preventDefault();calculate()});
+$('form').addEventListener('input',()=>{
+  if($('form').checkValidity())calculate();
+  else {$('results').hidden=true;$('error').textContent='入力範囲を確認してください。';}
+});
+$('reset').addEventListener('click',()=>{$('form').reset();calculate()});
+$('print').addEventListener('click',()=>window.print());
+calculate();
+</script>
+</body>
+</html>
